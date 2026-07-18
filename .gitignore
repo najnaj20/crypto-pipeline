@@ -22,3 +22,4 @@ data/*.duckdb.wal
 # Secrets (never commit tokens)
 .env
 *.token
+.github/
