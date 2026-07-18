@@ -10,7 +10,12 @@ from loguru import logger
 
 
 def _epoch_ms_to_utc(ms) -> pd.Timestamp:
-    """Konversi epoch millisecond -> datetime UTC."""
+    """Konversi epoch millisecond -> datetime UTC.
+    Menerima scalar maupun pandas Series.
+    """
+    if isinstance(ms, (list, tuple)) or hasattr(ms, "iloc"):
+        # pandas Series / array
+        return pd.to_datetime(pd.Series(ms), unit="ms", utc=True, errors="coerce")
     if pd.isna(ms):
         return pd.NaT
     return pd.to_datetime(ms, unit="ms", utc=True)
