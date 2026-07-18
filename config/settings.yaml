@@ -1,0 +1,20 @@
+# Pipeline configuration
+api:
+  base_url: "https://api.coingecko.com/api/v3"
+  coins:
+    - bitcoin
+    - ethereum
+    - solana
+    - cardano
+    - ripple
+  vs_currency: "usd"
+  # How many days of historical data to fetch on first run
+  historical_days: 30
+
+database:
+  path: "data/crypto.duckdb"
+
+pipeline:
+  # Run interval in seconds (for demo: every 1 hour)
+  interval_seconds: 3600
+  batch_size: 100
