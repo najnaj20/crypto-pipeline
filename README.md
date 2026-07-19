@@ -1,14 +1,16 @@
 # 🪙 Crypto Market Data Pipeline
 
-End-to-end data engineering portfolio project: mengambil data harga cryptocurrency
-dari API publik, mentransformasinya, menyimpannya ke data warehouse (DuckDB star
-schema), lalu menampilkannya dalam dashboard interaktif.
+> 📖 **Bahasa**: [English](README.md) · [Bahasa Indonesia](README.id.md)
+
+End-to-end data engineering portfolio project: pulls cryptocurrency price data
+from a public API, transforms it, stores it in a data warehouse (DuckDB star
+schema), then visualizes it in an interactive dashboard.
 
 > **Status**: ✅ Working end-to-end (verified: `PIPELINE SUCCESS`, 60 OHLC rows + 2 snapshot rows loaded)
 
 ---
 
-## 🏗️ Arsitektur
+## 🏗️ Architecture
 
 ```
 CoinGecko API
@@ -22,7 +24,7 @@ pandas transform  ──►  DuckDB (star schema)  ──►  Streamlit Dashboar
 Orchestrator (src/pipeline.py)  ──►  Scheduler (src/scheduler.py)
 ```
 
-Lihat penjelasan detail di [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+See detailed explanation in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
@@ -31,90 +33,91 @@ Lihat penjelasan detail di [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | Layer | Tools |
 |---|---|
 | Extract | Python `requests`, CoinGecko API, retry + exponential backoff |
-| Transform | `pandas` (resample → OHLC harian) |
+| Transform | `pandas` (resample → daily OHLC) |
 | Load | `duckdb` — star schema, idempotent upserts |
-| Orchestrate | Python functions dengan logging + error handling |
-| Schedule | Loop interval (resilience: 1 cycle gagal ≠ stop) |
+| Orchestrate | Python functions with logging + error handling |
+| Schedule | Interval loop (resilience: one failed cycle ≠ stop) |
 | Visualize | `streamlit` |
 
 ---
 
-## 🚀 Cara Menjalankan
+## 🚀 How to Run
 
 ### 1. Setup
 ```bash
 git clone <repo-url> && cd crypto-pipeline
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-playwright install chromium   # hanya untuk screenshot (opsional)
+playwright install chromium   # only for screenshot (optional)
 ```
 
-### 2. Jalankan pipeline sekali (isi database)
+### 2. Run the pipeline once (populate the database)
 ```bash
 python -m src.pipeline
 ```
 
-### 3. Jalankan scheduler (berulang tiap interval)
+### 3. Run the scheduler (repeat every interval)
 ```bash
-python -m src.scheduler      # Ctrl+C untuk stop
+python -m src.scheduler      # Ctrl+C to stop
 ```
 
-### 4. Buka dashboard
+### 4. Open the dashboard
 ```bash
 streamlit run dashboard/app.py
-# buka http://localhost:8501
+# open http://localhost:8501
 ```
 
 ---
 
-## 📁 Struktur
+## 📁 Structure
 
 ```
 crypto-pipeline/
 ├── config/settings.yaml      # coins, currency, interval
 ├── src/
-│   ├── extract.py            # Layer 1: ambil data API (+ retry/backoff)
-│   ├── transform.py          # Layer 2: bersihkan + OHLC harian
+│   ├── extract.py            # Layer 1: API fetch (+ retry/backoff)
+│   ├── transform.py          # Layer 2: clean + daily OHLC
 │   ├── load.py               # Layer 3: DuckDB star schema (idempotent)
 │   ├── pipeline.py           # Orchestrator
-│   └── scheduler.py          # Scheduler interval
+│   └── scheduler.py          # Interval scheduler
 ├── dashboard/
 │   ├── app.py                # Streamlit dashboard
-│   └── dashboard_preview.png # screenshot contoh
+│   └── dashboard_preview.png # example screenshot
 ├── data/crypto.duckdb        # database (gitignored)
-├── docs/ARCHITECTURE.md      # penjelasan desain
+├── docs/ARCHITECTURE.md      # design explanation
+├── tests/                    # pytest suite (10 tests)
 └── requirements.txt
 ```
 
 ---
 
-## 🎯 Yang Dipelajari / Ditunjukkan
+## 🎯 What This Demonstrates
 
 - **Dimensional modeling** (star schema: fact + dimension)
-- **Idempotency** — pipeline bisa di-run berulang tanpa duplikat data
-- **API resilience** — retry + exponential backoff untuk rate-limit (429)
-- **Separation of concerns** — tiap layer terisolasi & testable
-- **Observability** — logging jelas di setiap stage
+- **Idempotency** — pipeline can re-run without duplicating data
+- **API resilience** — retry + exponential backoff for rate-limits (429)
+- **Separation of concerns** — each layer isolated & testable
+- **Observability** — clear logging at every stage
 - **Reproducibility** — venv, requirements.txt, .gitignore
+- **CI/CD** — GitHub Actions runs the test suite on every push
 
 ---
 
-## ⚠️ Catatan / Limitasi (jujur)
+## ⚠️ Notes / Limitations (honest)
 
-- CoinGecko **free tier** punya rate-limit ketat (~5–10 req/menit). Pipeline
-  sudah handle dengan retry + delay, tapi untuk banyak coin disarankan pakai
-  **API key** (set di `config/settings.yaml`).
-- Scheduler ini pakai `time.sleep` loop — untuk produksi nyata gunakan
-  **Airflow / Prefect / Dagster** (konsep orchestration sama, cuma toolnya).
-- Database pakai **DuckDB** (embedded, zero-setup) — untuk scale besar bisa
-  ganti ke **PostgreSQL / BigQuery / Snowflake** tanpa ubah logic transform.
+- CoinGecko **free tier** has a strict rate-limit (~5–10 req/min). The pipeline
+  handles this with retry + delay, but for many coins an **API key** is
+  recommended (set in `config/settings.yaml`).
+- This scheduler uses a `time.sleep` loop — for production use
+  **Airflow / Prefect / Dagster** (same orchestration concept, better tooling).
+- Database uses **DuckDB** (embedded, zero-setup) — for larger scale, swap to
+  **PostgreSQL / BigQuery / Snowflake** without changing transform logic.
 
 ---
 
-## 🔜 Pengembangan Selanjutnya
+## 🔜 Future Work
 
-- [ ] Tambah data quality checks (Great Expectations / Soda)
-- [ ] Ganti scheduler ke Prefect/Airflow
-- [ ] Tambah alerting (mis. harga turun >X% → notif)
-- [ ] CI/CD + tests (pytest)
-- [ ] dbt untuk transformation yang lebih terstruktur
+- [ ] Add data quality checks (Great Expectations / Soda)
+- [ ] Migrate scheduler to Prefect/Airflow
+- [ ] Add alerting (e.g. price drops >X% → notification)
+- [ ] Add dbt for more structured transformations
