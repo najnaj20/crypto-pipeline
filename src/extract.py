@@ -14,16 +14,16 @@ from loguru import logger
 CONFIG_PATH = Path(__file__).parent.parent / "config" / "settings.yaml"
 
 
-def _get_with_retry(url: str, params: dict, max_retries: int = 5) -> requests.Response:
+def _get_with_retry(url: str, params: dict, max_retries: int = 8) -> requests.Response:
     """
     GET dengan exponential backoff untuk handle rate-limit (HTTP 429).
     Best practice API calls di pipeline produksi.
     """
-    delay = 2
+    delay = 3
     for attempt in range(1, max_retries + 1):
         resp = requests.get(url, params=params, timeout=30)
         if resp.status_code == 429:
-            wait = delay * (2 ** (attempt - 1))  # 2,4,8,16,32s
+            wait = delay * (2 ** (attempt - 1))  # 3,6,12,24,48,96...
             logger.warning(f"Rate limited (429). Retry {attempt}/{max_retries} "
                            f"in {wait}s")
             time.sleep(wait)
@@ -90,7 +90,8 @@ def fetch_historical(cfg: dict, days: int | None = None) -> list[dict]:
         logger.info(f"Fetching {days}d history for {coin_id}")
         resp = _get_with_retry(url, params)
         # Delay antar coin untuk hormati rate limit API publik (free tier ~5-10 req/menit)
-        time.sleep(15)
+        # 5 coin -> butuh delay panjang antar request agar tidak kena 429
+        time.sleep(30)
         prices = resp.json().get("prices", [])
         for ts, price in prices:
             records.append({

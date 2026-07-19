@@ -54,7 +54,7 @@ def init_schema(con: duckdb.DuckDBPyConnection):
             volume_24h    DOUBLE,
             change_24h_pct DOUBLE,
             fetched_at    TIMESTAMP,
-            PRIMARY KEY (coin_id, currency, snapshot_ts, fetched_at)
+            PRIMARY KEY (coin_id, currency, snapshot_ts)
         );
     """)
     logger.info("Schema ready")
@@ -110,10 +110,13 @@ def load_fact_snapshot(con, transformed: dict):
         return 0
     cols = ["coin_id", "currency", "snapshot_ts",
             "price", "volume_24h", "change_24h_pct", "fetched_at"]
+    # Upsert per coin per hari (PK = coin_id, currency, snapshot_ts)
+    # Pakai temporary insert lalu UPDATE/INSERT manual agar idempoten
     data = [tuple(r) for r in snap[cols].itertuples(index=False)]
-    con.executemany(
-        "INSERT OR REPLACE INTO fact_snapshot VALUES (?,?,?,?,?,?,?)", data
-    )
+    for row in data:
+        con.execute(
+            "INSERT OR REPLACE INTO fact_snapshot VALUES (?,?,?,?,?,?,?)", row
+        )
     logger.info(f"Loaded {len(data)} snapshot rows")
     return len(data)
 

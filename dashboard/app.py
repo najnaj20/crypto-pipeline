@@ -31,11 +31,20 @@ def load_ohlc() -> pd.DataFrame:
 def load_latest_snapshot() -> pd.DataFrame:
     con = duckdb.connect(str(DB_PATH), read_only=True)
     df = con.execute("""
-        SELECT c.name AS coin, s.price, s.volume_24h, s.change_24h_pct, s.snapshot_ts
-        FROM fact_snapshot s
-        JOIN dim_coin c ON c.coin_id = s.coin_id
-        WHERE s.snapshot_ts = (SELECT MAX(snapshot_ts) FROM fact_snapshot)
-        ORDER BY s.change_24h_pct DESC
+        WITH ranked AS (
+            SELECT c.name AS coin, s.price, s.volume_24h, s.change_24h_pct,
+                   s.snapshot_ts,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY s.coin_id
+                       ORDER BY s.snapshot_ts DESC, s.fetched_at DESC
+                   ) AS rn
+            FROM fact_snapshot s
+            JOIN dim_coin c ON c.coin_id = s.coin_id
+        )
+        SELECT coin, price, volume_24h, change_24h_pct, snapshot_ts
+        FROM ranked
+        WHERE rn = 1
+        ORDER BY change_24h_pct DESC
     """).fetchdf()
     con.close()
     return df
